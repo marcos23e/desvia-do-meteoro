@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Desvia do Meteoro - Arcade 80s</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-pink: #ff2a85;
+      --neon-cyan: #00f3ff;
+      --neon-yellow: #ffe600;
+      --neon-green: #00ff88;
+      --neon-purple: #b829ff;
+      --bg-dark: #070312;
+      --panel-bg: rgba(12, 6, 28, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #1b0a3d 0%, #05020c 60%, #000 100%);
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Scanline CRT sutil anos 80 */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14),
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 900px;
+      max-height: 700px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      max-width: 800px;
+      max-height: 600px;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border-radius: 16px;
+      border: 3px solid var(--neon-cyan);
+      box-shadow:
+        0 0 18px rgba(0, 243, 255, 0.55),
+        0 0 40px rgba(255, 42, 133, 0.25),
+        inset 0 0 25px rgba(0, 243, 255, 0.2);
+      display: block;
+      touch-action: none;
+    }
+
+    /* Barra superior */
+    .top-bar {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      padding: 6px 12px;
+      background: rgba(10, 5, 25, 0.85);
+      border: 2px solid var(--neon-purple);
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(184, 41, 255, 0.4);
+      font-size: 13px;
+    }
+
+    .player-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px rgba(0, 243, 255, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00e5ff, #0088ff);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 0 8px #00e5ff;
+      flex-shrink: 0;
+    }
+
+    .owner-tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #ff2a85, #ffe600);
+      color: #000;
+      font-weight: 900;
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .coin-display {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--neon-yellow);
+      font-weight: 900;
+      text-shadow: 0 0 8px rgba(255, 230, 0, 0.6);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+    }
+
+    /* Botões Arcade */
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #fff;
+      text-transform: uppercase;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: translateY(3px) scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon-pink), #ff0055);
+      box-shadow: 0 4px 0 #8a0038, 0 0 20px rgba(255, 42, 133, 0.6);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00c8ff, #0066ff);
+      box-shadow: 0 4px 0 #003580, 0 0 18px rgba(0, 243, 255, 0.5);
+    }
+
+    .btn-yellow {
+      background: linear-gradient(135deg, #ffe600, #ff9900);
+      color: #111;
+      box-shadow: 0 4px 0 #995c00, 0 0 18px rgba(255, 230, 0, 0.5);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #b829ff, #6200ea);
+      box-shadow: 0 4px 0 #370085, 0 0 18px rgba(184, 41, 255, 0.5);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #00ff88, #00aa55);
+      color: #041b0e;
+      box-shadow: 0 4px 0 #005c2e, 0 0 18px rgba(0, 255, 136, 0.5);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 9px;
+      border-radius: 8px;
+    }
+
+    /* Overlays (Menus, Loja, Perfil, Áreas, Painel Dono) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 2, 14, 0.88);
+      backdrop-filter: blur(6px);
+      border-radius: 16px;
+      padding: 18px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .panel-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92%;
+      background: var(--panel-bg);
+      border: 2px solid var(--neon-cyan);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.35), inset 0 0 20px rgba(255, 42, 133, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .title-neon {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(18px, 4vw, 32px);
+      text-align: center;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-yellow));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 25px rgba(255, 42, 133, 0.45);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #c9b8ff;
+      font-size: 12px;
+      letter-spacing: 1px;
+      margin: 0;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 520px;
+      margin: 6px auto 0;
+    }
+
+    .menu-grid .btn-full {
+      grid-column: span 2;
+      padding: 16px;
+      font-size: 15px;
+    }
+
+    /* Loja de 200 Skins */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 6px;
+      min-height: 0;
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      width: 8px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: #140a2b;
+      border-radius: 10px;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: var(--neon-pink);
+      border-radius: 10px;
+    }
+
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+    }
+
+    .skin-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .skin-card.equipped {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.35);
+    }
+
+    .skin-card.owned {
+      border-color: var(--neon-cyan);
+    }
+
+    .skin-preview {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .skin-name {
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .skin-rarity {
+      font-size: 8px;
+      font-family: 'Press Start 2P', monospace;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .skin-price {
+      font-size: 10px;
+      color: var(--neon-yellow);
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    /* Áreas */
+    .area-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .area-card {
+      border-radius: 14px;
+      padding: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .area-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .area-card.active {
+      border-color: var(--neon-yellow);
+      box-shadow: 0 0 20px rgba(255, 230, 0, 0.45);
+    }
+
+    /* Inputs */
+    .arcade-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--neon-cyan);
+      background: #0a0518;
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .arcade-input:focus {
+      border-color: var(--neon-pink);
+      box-shadow: 0 0 12px rgba(255, 42, 133, 0.5);
+    }
+
+    /* Controles inferiores */
+    .bottom-controls {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Toast / Mensagem customizada (sem alert) */
+    #toastBox {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: linear-gradient(90deg, #1b0a3d, #2d0b4f);
+      border: 2px solid var(--neon-yellow);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      z-index: 10000;
+      box-shadow: 0 0 20px rgba(255, 230, 0, 0.5);
+      transition: transform 0.25s ease;
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    #toastBox.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Tela de Carregamento */
+    .loading-bar-wrap {
+      width: 100%;
+      max-width: 340px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid var(--neon-cyan);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+    .loading-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-yellow));
+      transition: width 0.2s ease;
+      box-shadow: 0 0 12px var(--neon-cyan);
+    }
+
+    @media (max-width: 600px) {
+      .menu-grid {
+        grid-template-columns: 1fr;
+      }
+      .menu-grid .btn-full {
+        grid-column: span 1;
+      }
+      .btn {
+        padding: 10px 12px;
+        font-size: 10px;
+      }
+      .top-bar {
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toastBox"></div>
+
+  <div class="game-shell" id="gameShell">
+    <!-- Barra Superior -->
+    <div class="top-bar">
+      <div class="player-badge">
+        <span id="hudPlayerName">Piloto</span>
+        <span id="hudVerified" class="verified-badge" style="display:none;" title="Verificado">✓</span>
+        <span id="hudOwnerTag" class="owner-tag" style="display:none;">DONO</span>
+      </div>
+      <div class="coin-display">
+        <span>🪙</span>
+        <span id="hudCoins">0</span>
+      </div>
+      <button class="btn btn-purple btn-sm" id="btnFullscreen" title="Tela Cheia">⛶</button>
+    </div>
+
+    <!-- Palco do Jogo -->
+    <div class="stage-wrap">
+      <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+      <!-- TELA DE CARREGAMENTO -->
+      <div class="overlay active" id="loadingOverlay" style="z-index:80;">
+        <h1 class="title-neon">DESVIA DO<br>METEORO</h1>
+        <p class="subtitle" id="loadingText">CARREGANDO MOTORES...</p>
+        <div class="loading-bar-wrap">
+          <div class="loading-bar-fill" id="loadingBarFill"></div>
+        </div>
+        <p style="font-size:10px; color:#00f3ff; margin-top:10px;" id="loadingPercent">0%</p>
+      </div>
+
+      <!-- TELA DE LOGIN -->
+      <div class="overlay" id="loginOverlay" style="z-index:75;">
+        <div class="panel-card" style="max-width:460px; border-color:var(--neon-pink);">
+          <h2 class="title-neon" style="font-size:18px;">🔐 ENTRAR NO JOGO</h2>
+          <p class="subtitle">Escolha como quer entrar antes de definir seu nome definitivo.</p>
+
+          <div id="loginStepChoose" style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn btn-cyan" id="btnChooseGoogle">📧 ENTRAR COM GOOGLE</button>
+            <button class="btn btn-purple" id="btnChooseGuest">👤 ENTRAR COMO CONVIDADO</button>
+          </div>
+
+          <div id="loginStepGoogle" style="display:none; flex-direction:column; gap:10px;">
+            <label style="font-size:11px; color:#00f3ff; font-weight:700;">E-mail da conta Google:</label>
+            <input type="email" id="googleEmailInput" class="arcade-input" placeholder="exemplo@gmail.com" />
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-green" id="btnConfirmGoogle" style="flex:1;">✓ CONFIRMAR</button>
+              <button class="btn btn-primary btn-sm" id="btnBackLoginChoose">VOLTAR</button>
+            </div>
+          </div>
+
+          <div id="loginStepName" style="display:none; flex-direction:column; gap:10px;">
+            <div style="font-size:11px; color:#ffe600;">⚠️ Atenção: esse nome será definitivo e não poderá mais ser alterado depois!</div>
+            <input type="text" id="initialNameInput" class="arcade-input" maxlength="20" placeholder="Digite seu nome único..." />
+            <button class="btn btn-primary" id="btnConfirmInitialName">🚀 CONFIRMAR E JOGAR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MENU PRINCIPAL -->
+      <div class="overlay" id="menuOverlay">
+        <h1 class="title-neon">DESVIA DO<br>METEORO</h1>
+        <p class="subtitle">EDICAO ARCADE ANOS 80 • ÁREA: <span id="menuAreaName" style="color:#00f3ff">Espaço Neon</span></p>
+        <div class="menu-grid">
+          <button class="btn btn-primary btn-full" id="btnPlay">▶ JOGAR SOLO</button>
+          <button class="btn btn-green btn-full" id="btnOpenOnline">🌐 MODO ONLINE (SALAS)</button>
+          <button class="btn btn-yellow" id="btnOpenShop">🛒 LOJA (700 SKINS)</button>
+          <button class="btn btn-cyan" id="btnOpenAreas">🌌 ÁREAS (10)</button>
+          <button class="btn btn-purple" id="btnOpenProfile">👤 PERFIL</button>
+          <button class="btn btn-green" id="btnOpenOwner" style="display:none;">👑 PAINEL DO DONO</button>
+        </div>
+        <p style="font-size:10px; color:#8f7ec7; margin-top:14px; text-align:center;">
+          Avance no espaço para desbloquear novas áreas • Jogue online com amigos!
+        </p>
+      </div>
+
+      <!-- MODO ONLINE (SALAS REAIS SEM BOTS) -->
+      <div class="overlay" id="onlineOverlay">
+        <div class="panel-card" style="max-width:520px; border-color:var(--neon-green);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 class="title-neon" style="font-size:15px; text-align:left;">🌐 MODO ONLINE</h2>
+            <button class="btn btn-primary btn-sm" id="btnCloseOnline">✕ VOLTAR</button>
+          </div>
+          <p class="subtitle" style="text-align:left; font-size:11px;">
+            100% jogadores reais, sem bots! Crie uma sala ou entre com o código do seu amigo.
+          </p>
+
+          <div id="onlineLobbyControls" style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn btn-green" id="btnCreateRoom">➕ CRIAR SALA</button>
+            <div style="text-align:center; font-size:10px; color:#8f7ec7;">— OU —</div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="joinRoomInput" class="arcade-input" maxlength="6" placeholder="CÓDIGO (EX: ABC123)" style="text-transform:uppercase; text-align:center; font-family:'Press Start 2P', monospace; font-size:12px;" />
+              <button class="btn btn-cyan" id="btnJoinRoom">ENTRAR</button>
+            </div>
+          </div>
+
+          <div id="onlineRoomActive" style="display:none; flex-direction:column; gap:10px;">
+            <div style="background:rgba(0,255,136,0.1); border:2px solid var(--neon-green); border-radius:12px; padding:12px; text-align:center;">
+              <div style="font-size:10px; color:#a7f3d0;">CÓDIGO DA SALA</div>
+              <div id="activeRoomCode" style="font-family:'Press Start 2P', monospace; font-size:22px; color:#ffe600; margin:6px 0; letter-spacing:3px;">------</div>
+              <button class="btn btn-yellow btn-sm" id="btnCopyRoomCode">📋 COPIAR CÓDIGO</button>
+            </div>
+
+            <div style="font-size:11px; color:#00f3ff; font-weight:700;">Jogadores reais na sala:</div>
+            <div id="onlinePlayersList" class="scroll-area" style="max-height:140px; display:flex; flex-direction:column; gap:6px;"></div>
+
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary" id="btnStartOnlineMatch" style="flex:1;">▶ INICIAR PARTIDA</button>
+              <button class="btn btn-purple btn-sm" id="btnLeaveRoom">SAIR</button>
+            </div>
+          </div>
+          <div id="onlineStatusMsg" style="font-size:10px; color:#ffe600; text-align:center;"></div>
+        </div>
+      </div>
+
+      <!-- LOJA DE 200 SKINS -->
+      <div class="overlay" id="shopOverlay">
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <h2 class="title-neon" style="font-size:16px; text-align:left;">LOJA DE 700 SKINS</h2>
+            <button class="btn btn-primary btn-sm" data-close="shopOverlay">✕ VOLTAR</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="skinSearch" class="arcade-input" style="flex:1; min-width:140px; padding:8px 12px; font-size:12px;" placeholder="Buscar skin..." />
+            <select id="skinFilter" class="arcade-input" style="width:auto; padding:8px 10px; font-size:12px;">
+              <option value="all">Todas (700)</option>
+              <option value="owned">Minhas</option>
+              <option value="unowned">Não compradas</option>
+            </select>
+          </div>
+          <div class="scroll-area">
+            <div class="skin-grid" id="skinGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SELEÇÃO DE ÁREAS -->
+      <div class="overlay" id="areasOverlay">
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 class="title-neon" style="font-size:16px; text-align:left;">ESCOLHER ÁREA</h2>
+            <button class="btn btn-primary btn-sm" data-close="areasOverlay">✕ VOLTAR</button>
+          </div>
+          <div class="scroll-area">
+            <div class="area-grid" id="areaGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PERFIL DO JOGADOR -->
+      <div class="overlay" id="profileOverlay">
+        <div class="panel-card" style="max-width:480px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 class="title-neon" style="font-size:16px; text-align:left;">PERFIL</h2>
+            <button class="btn btn-primary btn-sm" data-close="profileOverlay">✕ VOLTAR</button>
+          </div>
+          <div style="background:rgba(255,255,255,0.05); padding:14px; border-radius:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; font-size:16px; font-weight:700;">
+              <span id="profileName">Piloto</span>
+              <span id="profileVerified" class="verified-badge" style="display:none;">✓</span>
+              <span id="profileOwner" class="owner-tag" style="display:none;">DONO</span>
+            </div>
+            <div style="font-size:12px; color:#c9b8ff;">Recorde: <strong id="profileBest" style="color:#00ff88">0</strong> pts</div>
+            <div style="font-size:12px; color:#c9b8ff;">Skins: <strong id="profileSkinsCount" style="color:#ffe600">1/200</strong></div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <label style="font-size:12px; color:#00f3ff; font-weight:700;">Trocar nome:</label>
+            <input type="text" id="newNameInput" class="arcade-input" maxlength="20" placeholder="Digite seu novo nome..." />
+            <div id="nameCostInfo" style="font-size:11px; color:#00ff88;">
+              Primeira troca: GRÁTIS! (Depois: 800 🪙)
+            </div>
+            <button class="btn btn-cyan" id="btnSaveName">SALVAR NOME</button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px; border-top:1px solid rgba(255,255,255,0.12); padding-top:10px;">
+            <label style="font-size:12px; color:#ffe600; font-weight:700;">Resgatar código:</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="redeemCodeInput" class="arcade-input" placeholder="Digite o código..." style="text-transform:uppercase;" />
+              <button class="btn btn-yellow btn-sm" id="btnRedeemCode">RESGATAR</button>
+            </div>
+            <div id="profilePassesInfo" style="font-size:10px; color:#00ff88;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL DO DONO (Exclusivo mcz.MF) -->
+      <div class="overlay" id="ownerOverlay">
+        <div class="panel-card" style="max-width:540px; border-color:var(--neon-yellow);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 class="title-neon" style="font-size:15px; text-align:left;">👑 PAINEL DO DONO</h2>
+            <button class="btn btn-primary btn-sm" data-close="ownerOverlay">✕ VOLTAR</button>
+          </div>
+          <p class="subtitle" style="text-align:left;">Acesso exclusivo de <strong>mcz.MF</strong></p>
+
+          <div class="scroll-area" style="max-height:360px; display:flex; flex-direction:column; gap:10px;">
+            <label style="font-size:12px; color:#ffe600; font-weight:700;">Nome do jogador alvo:</label>
+            <input type="text" id="ownerTargetName" class="arcade-input" placeholder="Ex: Piloto ou mcz.MF" />
+
+            <button class="btn btn-cyan" id="btnGiveVerified">✓ DAR / REMOVER VERIFICADO</button>
+
+            <div style="display:flex; gap:8px;">
+              <input type="number" id="ownerCoinAmount" class="arcade-input" value="1000" min="1" style="flex:1;" />
+              <button class="btn btn-yellow btn-sm" id="btnGiveCoins">🪙 DAR COINS</button>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-green btn-sm" id="btnGiveAllSkins" style="flex:1;">🎨 DAR TODAS AS 700 SKINS</button>
+              <button class="btn btn-purple btn-sm" id="btnGivePass2x" style="flex:1;">⚡ PASS 2x DINHEIRO</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-cyan btn-sm" id="btnGivePassVip" style="flex:1;">💎 PASS VIP (+50%)</button>
+            </div>
+
+            <div style="border-top:1px solid rgba(255,255,255,0.15); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:12px; color:#00ff88; font-weight:700;">🎁 Criar código de resgate:</div>
+              <input type="text" id="ownerNewCode" class="arcade-input" placeholder="Código (ex: NATAL2026)" style="text-transform:uppercase;" />
+              <div style="display:flex; gap:8px;">
+                <input type="number" id="ownerCodeCoins" class="arcade-input" placeholder="Coins" value="500" min="0" style="flex:1;" />
+                <input type="number" id="ownerCodeSkinId" class="arcade-input" placeholder="ID Skin (0-199)" min="0" max="199" style="flex:1;" />
+              </div>
+              <label style="font-size:11px; color:#ddd; display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="ownerCodeAllSkins" /> Incluir TODAS as 700 skins no código
+              </label>
+              <button class="btn btn-green btn-sm" id="btnCreatePromoCode">➕ CRIAR CÓDIGO</button>
+            </div>
+
+            <div style="margin-top:6px;">
+              <div style="font-size:10px; color:#00e5ff; margin-bottom:4px;">✓ Painel de Verificados (e jogadores na sua sala):</div>
+              <div id="ownerRegistryList" style="font-size:11px; display:flex; flex-direction:column; gap:4px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER -->
+      <div class="overlay" id="gameOverOverlay">
+        <h2 class="title-neon" style="color:#ff2a85;">GAME OVER</h2>
+        <p id="gameOverText" style="font-family:'Press Start 2P', monospace; font-size:14px; text-align:center; line-height:1.6; color:#ffe600;">
+          Perdeu! Placar: 0
+        </p>
+        <p id="gameOverCoins" style="font-size:13px; color:#00ff88; margin-top:0;">+0 🪙 ganhos!</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:10px;">
+          <button class="btn btn-primary" id="btnRestart">🔄 JOGAR DE NOVO</button>
+          <button class="btn btn-cyan" id="btnBackToMenu">🏠 MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Inferiores (durante o jogo) -->
+    <div class="bottom-controls">
+      <button class="btn btn-cyan btn-sm" id="btnMenuDuringGame">🏠 MENU</button>
+      <div style="font-family:'Press Start 2P', monospace; font-size:11px; color:#00ff88;">
+        PLACAR: <span id="hudScore">0</span>
+      </div>
+      <div style="font-size:11px; color:#ff9cd2; font-weight:700;" id="hudAreaLabel">Espaço Neon</div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO & ESTADO GLOBAL
+    // =========================================================================
+    const OWNER_NAME = "mcz.MF";
+    const NAME_CHANGE_COST = 800;
+    const STORAGE_KEY = "desvia_meteoro_pro_v1";
+
+    // Áreas espaciais com desbloqueio progressivo por profundidade (placar/recorde)
+    const AREAS = [
+      { id: "neon", name: "Espaço Neon", unlockScore: 0, bg1: "#05020e", bg2: "#120428", starColor: "#ffffff", meteorColor: "#8a8f9e", accent: "#00f3ff", desc: "A primeira área clássica anos 80", speedMult: 1.0, coinMult: 1 },
+      { id: "galaxy", name: "Galáxia Púrpura", unlockScore: 20, bg1: "#120024", bg2: "#3b0764", starColor: "#f5d0fe", meteorColor: "#a855f7", accent: "#e879f9", desc: "Nebulosa vibrante com meteoros rápidos", speedMult: 1.18, coinMult: 1.5 },
+      { id: "blackhole", name: "Buraco Negro", unlockScore: 45, bg1: "#000000", bg2: "#1c0d00", starColor: "#fed7aa", meteorColor: "#f97316", accent: "#ff7b00", desc: "Gravidade extrema e vórtice dourado", speedMult: 1.35, coinMult: 2 },
+      { id: "solar", name: "Tempestade Solar", unlockScore: 75, bg1: "#240800", bg2: "#4a1500", starColor: "#fef08a", meteorColor: "#ef4444", accent: "#ffe600", desc: "Calor intenso e chuva rápida", speedMult: 1.48, coinMult: 2.5 },
+      { id: "cyber", name: "Matrix Cyber", unlockScore: 110, bg1: "#00140a", bg2: "#002e17", starColor: "#4ade80", meteorColor: "#22c55e", accent: "#00ff88", desc: "Dimensão digital retrô", speedMult: 1.6, coinMult: 3 },
+      { id: "ice", name: "Nebulosa Glacial", unlockScore: 150, bg1: "#001a2e", bg2: "#004e7c", starColor: "#e0f2fe", meteorColor: "#38bdf8", accent: "#7dd3fc", desc: "Cristais congelados em alta velocidade", speedMult: 1.72, coinMult: 3.5 },
+      { id: "magma", name: "Fenda de Magma", unlockScore: 195, bg1: "#2b0000", bg2: "#6b1100", starColor: "#fdba74", meteorColor: "#dc2626", accent: "#ff4500", desc: "Chuva vulcânica intergaláctica", speedMult: 1.85, coinMult: 4 },
+      { id: "void", name: "Vazio Quântico", unlockScore: 245, bg1: "#04000d", bg2: "#190033", starColor: "#d8b4fe", meteorColor: "#7e22ce", accent: "#c084fc", desc: "Espaço-tempo distorcido", speedMult: 1.98, coinMult: 4.5 },
+      { id: "gold", name: "Império Dourado", unlockScore: 300, bg1: "#1f1600", bg2: "#4d3800", starColor: "#fef9c3", meteorColor: "#eab308", accent: "#ffe600", desc: "Chuva de meteoros de ouro", speedMult: 2.12, coinMult: 5.5 },
+      { id: "omega", name: "Dimensão Ômega", unlockScore: 360, bg1: "#0a0018", bg2: "#3a0040", starColor: "#ff99cc", meteorColor: "#ff2a85", accent: "#00f3ff", desc: "O limite final do universo arcade!", speedMult: 2.28, coinMult: 7 }
+    ];
+
+    // Geração procedural de 700 Skins únicas e progressivamente mais caras
+    const PREFIXES = ["Neon", "Plasma", "Turbo", "Hyper", "Galáxia", "Cyber", "Vortex", "Solar", "Quantum", "Ômega", "Sombra", "Cristal", "Fênix", "Cometa", "Astro", "Titã", "Laser", "Espectral", "Infernal", "Divina", "Cósmica", "Estelar", "Pulsar", "Quasar", "Nebula"];
+    const SUFFIXES = ["Alfa", "Beta", "V2", "Pro", "X", "Max", "Prime", "Ultra", "Z", "Nova", "Zero", "Infinity", "Apex", "Legend"];
+    const RARITIES = [
+      { name: "COMUM", color: "#9ca3af" },
+      { name: "RARA", color: "#38bdf8" },
+      { name: "ÉPICA", color: "#c084fc" },
+      { name: "LENDÁRIA", color: "#facc15" },
+      { name: "MÍTICA", color: "#ff2a85" }
+    ];
+
+    const SKINS = [];
+    for (let i = 0; i < 700; i++) {
+      const hue = (i * 19) % 360;
+      const hue2 = (hue + 55) % 360;
+      const rarityIdx = Math.min(4, Math.floor(i / 140));
+      const price = i === 0 ? 0 : Math.round(50 * i + Math.pow(i, 1.65) * 6);
+      const shape = i % 4; // 0: triangular clássica, 1: delta asa, 2: lança, 3: diamante
+      SKINS.push({
+        id: i,
+        name: i === 0 ? "Nave Azul Clássica" : `${PREFIXES[i % PREFIXES.length]} ${SUFFIXES[Math.floor(i / PREFIXES.length) % SUFFIXES.length]} #${i + 1}`,
+        color: i === 0 ? "#00b7ff" : `hsl(${hue}, 95%, 58%)`,
+        accent: i === 0 ? "#00f3ff" : `hsl(${hue2}, 100%, 70%)`,
+        price,
+        rarity: RARITIES[rarityIdx],
+        shape
+      });
+    }
+
+    // Carregar ou criar dados salvos
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        playerName: "Piloto",
+        nameLocked: false,
+        authType: null,
+        googleEmail: "",
+        nameChangedCount: 0,
+        coins: 200,
+        bestScore: 0,
+        ownedSkins: [0],
+        equippedSkin: 0,
+        selectedArea: "neon",
+        unlockedAreas: ["neon"],
+        verifiedUsers: { [OWNER_NAME.toLowerCase()]: true },
+        extraCoinsByUser: {}, // Para guardar coins enviados pelo dono a outros nomes
+        gamePasses: { doubleCoins: false, vip: false },
+        passesByUser: {},
+        pendingAllSkinsByUser: {},
+        promoCodes: {},
+        redeemedCodes: []
+      };
+    }
+
+    let saveData = loadSave();
+    if (!Array.isArray(saveData.unlockedAreas)) saveData.unlockedAreas = ["neon"];
+    if (!saveData.gamePasses) saveData.gamePasses = { doubleCoins: false, vip: false };
+    if (!saveData.passesByUser) saveData.passesByUser = {};
+    if (!saveData.pendingAllSkinsByUser) saveData.pendingAllSkinsByUser = {};
+    if (!saveData.promoCodes) saveData.promoCodes = {};
+    if (!Array.isArray(saveData.redeemedCodes)) saveData.redeemedCodes = [];
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {}
+    }
+
+    function checkAreaUnlocks(currentScore) {
+      let unlockedNow = null;
+      AREAS.forEach(area => {
+        if (currentScore >= area.unlockScore && !saveData.unlockedAreas.includes(area.id)) {
+          saveData.unlockedAreas.push(area.id);
+          unlockedNow = area;
+        }
+      });
+      if (unlockedNow) {
+        persistSave();
+        showToast(`🌌 NOVA ÁREA DESBLOQUEADA: ${unlockedNow.name}!`);
+      }
+      return unlockedNow;
+    }
+
+    // =========================================================================
+    // UTILITÁRIOS DE UI
+    // =========================================================================
+    const toastBox = document.getElementById("toastBox");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastBox.textContent = msg;
+      toastBox.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBox.classList.remove("show"), 2600);
+    }
+
+    function isOwner() {
+      return saveData.playerName === OWNER_NAME;
+    }
+
+    function isVerified(name) {
+      return Boolean(saveData.verifiedUsers[(name || "").toLowerCase()]);
+    }
+
+    function updateHUD() {
+      document.getElementById("hudPlayerName").textContent = saveData.playerName;
+      document.getElementById("hudCoins").textContent = saveData.coins.toLocaleString("pt-BR");
+      document.getElementById("hudVerified").style.display = isVerified(saveData.playerName) ? "inline-flex" : "none";
+      document.getElementById("hudOwnerTag").style.display = isOwner() ? "inline-block" : "none";
+      document.getElementById("btnOpenOwner").style.display = isOwner() ? "inline-flex" : "none";
+
+      const area = AREAS.find(a => a.id === saveData.selectedArea) || AREAS[0];
+      document.getElementById("menuAreaName").textContent = area.name;
+      document.getElementById("hudAreaLabel").textContent = area.name;
+
+      // Perfil
+      document.getElementById("profileName").textContent = saveData.playerName;
+      document.getElementById("profileVerified").style.display = isVerified(saveData.playerName) ? "inline-flex" : "none";
+      document.getElementById("profileOwner").style.display = isOwner() ? "inline-block" : "none";
+      document.getElementById("profileBest").textContent = saveData.bestScore;
+      document.getElementById("profileSkinsCount").textContent = `${saveData.ownedSkins.length}/${SKINS.length}`;
+
+      const costEl = document.getElementById("nameCostInfo");
+      if (saveData.nameChangedCount === 0) {
+        costEl.textContent = "Primeira troca: GRÁTIS! (Depois: 800 🪙)";
+        costEl.style.color = "#00ff88";
+      } else {
+        const discount = isVerified(saveData.playerName) ? 400 : NAME_CHANGE_COST;
+        costEl.textContent = isVerified(saveData.playerName)
+          ? `Custo (desconto verificado): ${discount} 🪙`
+          : `Custo para trocar o nome: ${NAME_CHANGE_COST} 🪙`;
+        costEl.style.color = "#ffe600";
+      }
+
+      const passesInfo = [];
+      if (isVerified(saveData.playerName)) passesInfo.push("✓ Verificado (+25% coins)");
+      if (saveData.gamePasses?.doubleCoins) passesInfo.push("⚡ 2x Dinheiro");
+      if (saveData.gamePasses?.vip) passesInfo.push("💎 VIP (+50% coins)");
+      const passesEl = document.getElementById("profilePassesInfo");
+      if (passesEl) {
+        passesEl.textContent = passesInfo.length ? `Seus benefícios: ${passesInfo.join(" • ")}` : "";
+      }
+    }
+
+    function openOverlay(id) {
+      document.querySelectorAll(".overlay").forEach(el => el.classList.remove("active"));
+      if (id) document.getElementById(id).classList.add("active");
+    }
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        openOverlay("menuOverlay");
+      });
+    });
+
+    // =========================================================================
+    // LOJA DE 200 SKINS
+    // =========================================================================
+    function createSkinSVG(skin) {
+      let points = "24,6 42,42 24,35 6,42";
+      if (skin.shape === 1) points = "24,4 44,38 30,40 24,30 18,40 4,38";
+      if (skin.shape === 2) points = "24,2 38,44 24,36 10,44";
+      if (skin.shape === 3) points = "24,4 40,24 24,44 8,24";
+      return `
+        <svg viewBox="0 0 48 48" width="44" height="44">
+          <polygon points="${points}" fill="${skin.color}" stroke="${skin.accent}" stroke-width="2.5" />
+          <circle cx="24" cy="24" r="3" fill="#fff" />
+        </svg>
+      `;
+    }
+
+    function renderShop() {
+      const grid = document.getElementById("skinGrid");
+      const search = document.getElementById("skinSearch").value.trim().toLowerCase();
+      const filter = document.getElementById("skinFilter").value;
+
+      grid.innerHTML = "";
+      const list = SKINS.filter(skin => {
+        const owned = saveData.ownedSkins.includes(skin.id);
+        if (filter === "owned" && !owned) return false;
+        if (filter === "unowned" && owned) return false;
+        if (search && !skin.name.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      const frag = document.createDocumentFragment();
+      list.forEach(skin => {
+        const owned = saveData.ownedSkins.includes(skin.id);
+        const equipped = saveData.equippedSkin === skin.id;
+
+        const card = document.createElement("div");
+        card.className = `skin-card ${equipped ? "equipped" : owned ? "owned" : ""}`;
+        card.innerHTML = `
+          <div class="skin-preview">${createSkinSVG(skin)}</div>
+          <div class="skin-name">${skin.name}</div>
+          <div class="skin-rarity" style="background:${skin.rarity.color}22; color:${skin.rarity.color}; border:1px solid ${skin.rarity.color};">${skin.rarity.name}</div>
+          <div class="skin-price">${owned ? (equipped ? "EQUIPADA" : "COMPRADA") : `🪙 ${skin.price.toLocaleString("pt-BR")}`}</div>
+          <button class="btn btn-sm ${equipped ? "btn-green" : owned ? "btn-cyan" : "btn-yellow"}" style="width:100%;">
+            ${equipped ? "EM USO" : owned ? "EQUIPAR" : "COMPRAR"}
+          </button>
+        `;
+
+        card.querySelector("button").addEventListener("click", () => {
+          if (equipped) return;
+          if (owned) {
+            saveData.equippedSkin = skin.id;
+            persistSave();
+            renderShop();
+            showToast(`Skin equipada: ${skin.name}`);
+            return;
+          }
+          if (saveData.coins < skin.price) {
+            showToast(`Coins insuficientes! Falta ${(skin.price - saveData.coins).toLocaleString("pt-BR")} 🪙`);
+            return;
+          }
+          saveData.coins -= skin.price;
+          saveData.ownedSkins.push(skin.id);
+          saveData.equippedSkin = skin.id;
+          persistSave();
+          updateHUD();
+          renderShop();
+          showToast(`Você comprou ${skin.name}!`);
+        });
+
+        frag.appendChild(card);
+      });
+      grid.appendChild(frag);
+    }
+
+    document.getElementById("skinSearch").addEventListener("input", renderShop);
+    document.getElementById("skinFilter").addEventListener("change", renderShop);
+
+    // =========================================================================
+    // SELEÇÃO DE ÁREAS
+    // =========================================================================
+    function renderAreas() {
+      const grid = document.getElementById("areaGrid");
+      grid.innerHTML = "";
+      AREAS.forEach(area => {
+        const unlocked = saveData.unlockedAreas.includes(area.id) || saveData.bestScore >= area.unlockScore;
+        const active = saveData.selectedArea === area.id;
+        const card = document.createElement("div");
+        card.className = `area-card ${active ? "active" : ""}`;
+        card.style.background = `linear-gradient(135deg, ${area.bg1}, ${area.bg2})`;
+        card.style.opacity = unlocked ? "1" : "0.55";
+        card.innerHTML = `
+          <div style="font-family:'Press Start 2P', monospace; font-size:11px; color:${area.accent};">${area.name}</div>
+          <div style="font-size:11px; color:#ddd;">${area.desc}</div>
+          <div style="font-size:10px; color:#ffe600;">${unlocked ? `Velocidade: ${area.speedMult}x • Coins: ${area.coinMult}x` : `🔒 Desbloqueia com ${area.unlockScore} pts`}</div>
+          <button class="btn btn-sm ${active ? "btn-green" : unlocked ? "btn-cyan" : "btn-purple"}">${active ? "SELECIONADA" : unlocked ? "IR PARA ÁREA" : "BLOQUEADA"}</button>
+        `;
+        card.addEventListener("click", () => {
+          if (!unlocked) {
+            showToast(`Chegue a ${area.unlockScore} pts para desbloquear ${area.name}!`);
+            return;
+          }
+          saveData.selectedArea = area.id;
+          persistSave();
+          updateHUD();
+          renderAreas();
+          showToast(`Área inicial: ${area.name}!`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // PERFIL & PAINEL DO DONO (mcz.MF)
+    // =========================================================================
+    const OWNER_SECRET_CODE = "#MCZ2026";
+
+    document.getElementById("btnSaveName").addEventListener("click", () => {
+      const input = document.getElementById("newNameInput");
+      const newName = input.value.trim();
+
+      if (!newName || newName.length < 2) {
+        showToast("Digite um nome válido!");
+        return;
+      }
+
+      // Libera o nome de dono (mcz.MF) direto pelo perfil ou pelo código secreto
+      const normalized = newName.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (newName.toUpperCase() === OWNER_SECRET_CODE || normalized === OWNER_NAME.toLowerCase().replace(/[^a-z0-9]/g, "")) {
+        saveData.playerName = OWNER_NAME;
+        saveData.verifiedUsers[OWNER_NAME.toLowerCase()] = true;
+        persistSave();
+        updateHUD();
+        input.value = "";
+        showToast("👑 Bem-vindo, Dono mcz.MF! Painel liberado!");
+        return;
+      }
+
+      // Se já é o dono e quer manter, nada a fazer
+      if (newName === saveData.playerName) {
+        showToast("Esse já é o seu nome atual.");
+        return;
+      }
+
+      // Cobrar 800 coins após a primeira troca grátis (400 se for verificado)
+      const changeCost = isVerified(saveData.playerName) ? 400 : NAME_CHANGE_COST;
+      if (saveData.nameChangedCount >= 1) {
+        if (saveData.coins < changeCost) {
+          showToast(`Precisa de ${changeCost} 🪙 para trocar o nome!`);
+          return;
+        }
+        saveData.coins -= changeCost;
+      }
+
+      saveData.playerName = newName;
+      saveData.nameChangedCount++;
+      // Receber coins, game passes ou skins pendentes enviados pelo dono para esse nome
+      const key = newName.toLowerCase();
+      const pending = saveData.extraCoinsByUser[key] || 0;
+      if (pending > 0) {
+        saveData.coins += pending;
+        delete saveData.extraCoinsByUser[key];
+      }
+      if (saveData.passesByUser[key]) {
+        saveData.gamePasses = { ...saveData.gamePasses, ...saveData.passesByUser[key] };
+      }
+      if (saveData.pendingAllSkinsByUser[key]) {
+        saveData.ownedSkins = SKINS.map(s => s.id);
+        delete saveData.pendingAllSkinsByUser[key];
+      }
+      showToast(pending > 0 ? `Nome alterado! +${pending} 🪙 recebidos!` : `Nome alterado para ${newName}!`);
+
+      persistSave();
+      updateHUD();
+      input.value = "";
+    });
+
+    // Resgatar códigos criados pelo dono (ou código secreto de ativação do dono)
+    document.getElementById("btnRedeemCode").addEventListener("click", () => {
+      const input = document.getElementById("redeemCodeInput");
+      const code = input.value.trim().toUpperCase();
+      if (!code) {
+        showToast("Digite um código!");
+        return;
+      }
+
+      // Código secreto exclusivo para o dono ativar o painel
+      if (code === OWNER_SECRET_CODE) {
+        saveData.playerName = OWNER_NAME;
+        saveData.verifiedUsers[OWNER_NAME.toLowerCase()] = true;
+        persistSave();
+        updateHUD();
+        input.value = "";
+        showToast("Acesso de dono ativado!");
+        return;
+      }
+
+      const promo = saveData.promoCodes && saveData.promoCodes[code];
+      if (!promo) {
+        showToast("Código inválido ou expirado!");
+        return;
+      }
+      if (saveData.redeemedCodes.includes(code)) {
+        showToast("Você já resgatou esse código!");
+        return;
+      }
+      if (promo.coins > 0) saveData.coins += promo.coins;
+      if (promo.allSkins) {
+        saveData.ownedSkins = SKINS.map(s => s.id);
+      } else if (promo.skinId !== null && promo.skinId >= 0 && promo.skinId < SKINS.length) {
+        if (!saveData.ownedSkins.includes(promo.skinId)) saveData.ownedSkins.push(promo.skinId);
+      }
+      saveData.redeemedCodes.push(code);
+      persistSave();
+      updateHUD();
+      input.value = "";
+      showToast(`Código ${code} resgatado com sucesso!`);
+    });
+
+    // Verifica se o jogador alvo está na mesma sala online que o dono (ou se é o próprio dono)
+    function isTargetInMyRoom(targetName) {
+      const key = (targetName || "").trim().toLowerCase();
+      if (!key) return false;
+      if (key === saveData.playerName.toLowerCase()) return true;
+      return Object.values(onlinePeers).some(p => (p.name || "").toLowerCase() === key);
+    }
+
+    function renderOwnerRegistry() {
+      const list = document.getElementById("ownerRegistryList");
+      list.innerHTML = "";
+      const names = new Set([saveData.playerName, OWNER_NAME, ...Object.keys(saveData.verifiedUsers)]);
+      Object.values(onlinePeers).forEach(p => { if (p && p.name) names.add(p.name); });
+      names.forEach(n => {
+        const div = document.createElement("div");
+        div.style.display = "flex";
+        div.style.justifyContent = "space-between";
+        div.style.padding = "4px 8px";
+        div.style.background = "rgba(255,255,255,0.05)";
+        div.style.borderRadius = "6px";
+        const ver = isVerified(n);
+        const inRoom = isTargetInMyRoom(n);
+        div.innerHTML = `<span>${n} ${ver ? '<strong style="color:#00e5ff">✓</strong>' : ''}</span><span style="color:${inRoom ? '#00ff88' : '#aaa'}">${inRoom ? 'Na sala' : (ver ? 'Verificado' : 'Fora')}</span>`;
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("btnGiveVerified").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const target = document.getElementById("ownerTargetName").value.trim();
+      if (!target) {
+        showToast("Digite o nome do jogador!");
+        return;
+      }
+      if (!isTargetInMyRoom(target)) {
+        showToast("Só pode dar verificado para quem está na MESMA sala que você!");
+        return;
+      }
+      const key = target.toLowerCase();
+      if (saveData.verifiedUsers[key]) {
+        delete saveData.verifiedUsers[key];
+        showToast(`Selo removido de ${target}`);
+      } else {
+        saveData.verifiedUsers[key] = true;
+        showToast(`✓ Selo de verificado dado para ${target}!`);
+      }
+      persistSave();
+      updateHUD();
+      renderOwnerRegistry();
+    });
+
+    document.getElementById("btnGiveCoins").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const target = document.getElementById("ownerTargetName").value.trim();
+      const amount = parseInt(document.getElementById("ownerCoinAmount").value, 10);
+      if (!target || isNaN(amount) || amount <= 0) {
+        showToast("Informe um nome e valor válidos!");
+        return;
+      }
+      if (!isTargetInMyRoom(target)) {
+        showToast("Só pode dar coins para quem está na MESMA sala que você!");
+        return;
+      }
+      if (target.toLowerCase() === saveData.playerName.toLowerCase()) {
+        saveData.coins += amount;
+        showToast(`Você recebeu +${amount.toLocaleString("pt-BR")} 🪙!`);
+      } else {
+        const key = target.toLowerCase();
+        saveData.extraCoinsByUser[key] = (saveData.extraCoinsByUser[key] || 0) + amount;
+        showToast(`+${amount.toLocaleString("pt-BR")} 🪙 enviados para ${target}!`);
+      }
+      persistSave();
+      updateHUD();
+    });
+
+    document.getElementById("btnGiveAllSkins").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const target = document.getElementById("ownerTargetName").value.trim() || saveData.playerName;
+      if (!isTargetInMyRoom(target)) {
+        showToast("Só pode dar skins para quem está na MESMA sala que você!");
+        return;
+      }
+      if (target.toLowerCase() === saveData.playerName.toLowerCase()) {
+        saveData.ownedSkins = SKINS.map(s => s.id);
+        showToast("Todas as 700 skins liberadas para você!");
+      } else {
+        saveData.pendingAllSkinsByUser[target.toLowerCase()] = true;
+        showToast(`Todas as 700 skins enviadas para ${target}!`);
+      }
+      persistSave();
+      updateHUD();
+    });
+
+    document.getElementById("btnGiveAllSkins").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const target = document.getElementById("ownerTargetName").value.trim() || saveData.playerName;
+      if (target.toLowerCase() === saveData.playerName.toLowerCase()) {
+        saveData.ownedSkins = SKINS.map(s => s.id);
+        showToast("Todas as 200 skins liberadas para você!");
+      } else {
+        saveData.pendingAllSkinsByUser[target.toLowerCase()] = true;
+        showToast(`Todas as 200 skins enviadas para ${target}!`);
+      }
+      persistSave();
+      updateHUD();
+    });
+
+    document.getElementById("btnGivePass2x").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const target = document.getElementById("ownerTargetName").value.trim() || saveData.playerName;
+      const key = target.toLowerCase();
+      if (key === saveData.playerName.toLowerCase()) {
+        saveData.gamePasses.doubleCoins = true;
+        showToast("Game Pass 2x Dinheiro ativado!");
+      } else {
+        saveData.passesByUser[key] = { ...(saveData.passesByUser[key] || {}), doubleCoins: true };
+        showToast(`Pass 2x Dinheiro dado para ${target}!`);
+      }
+      persistSave();
+      updateHUD();
+    });
+
+    document.getElementById("btnGivePassVip").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const target = document.getElementById("ownerTargetName").value.trim() || saveData.playerName;
+      const key = target.toLowerCase();
+      if (key === saveData.playerName.toLowerCase()) {
+        saveData.gamePasses.vip = true;
+        showToast("Game Pass VIP (+50% coins) ativado!");
+      } else {
+        saveData.passesByUser[key] = { ...(saveData.passesByUser[key] || {}), vip: true };
+        showToast(`Pass VIP dado para ${target}!`);
+      }
+      persistSave();
+      updateHUD();
+    });
+
+    document.getElementById("btnCreatePromoCode").addEventListener("click", () => {
+      if (!isOwner()) return;
+      const code = document.getElementById("ownerNewCode").value.trim().toUpperCase();
+      const coins = parseInt(document.getElementById("ownerCodeCoins").value, 10) || 0;
+      const rawSkin = document.getElementById("ownerCodeSkinId").value.trim();
+      const skinId = rawSkin === "" ? null : parseInt(rawSkin, 10);
+      const allSkins = document.getElementById("ownerCodeAllSkins").checked;
+      if (!code) {
+        showToast("Digite um nome para o código!");
+        return;
+      }
+      saveData.promoCodes[code] = { coins, skinId, allSkins };
+      persistSave();
+      showToast(`Código ${code} criado!`);
+      document.getElementById("ownerNewCode").value = "";
+    });
+
+    document.getElementById("btnOpenShop").addEventListener("click", () => {
+      renderShop();
+      openOverlay("shopOverlay");
+    });
+
+    document.getElementById("btnOpenAreas").addEventListener("click", () => {
+      renderAreas();
+      openOverlay("areasOverlay");
+    });
+
+    document.getElementById("btnOpenProfile").addEventListener("click", () => {
+      updateHUD();
+      openOverlay("profileOverlay");
+    });
+
+    document.getElementById("btnOpenOwner").addEventListener("click", () => {
+      if (!isOwner()) return;
+      renderOwnerRegistry();
+      openOverlay("ownerOverlay");
+    });
+
+    document.getElementById("btnFullscreen").addEventListener("click", () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // =========================================================================
+    // MOTOR DO JOGO (CANVAS 800x600)
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const GAME_W = 800;
+    const GAME_H = 600;
+
+    let gameState = "menu"; // menu | transition | playing | gameover
+    let score = 0;
+    let scoreTimer = 0;
+    let earnedCoins = 0;
+    let transitionProgress = 0;
+    let lastTime = 0;
+    let activeAreaId = saveData.selectedArea || "neon";
+    let onlineMode = false;
+    let onlinePeers = {}; // { peerId: { name, x, y, score, skinId, alive, verified } }
+    let animationStarted = false;
+    // Estrelas de fundo
+    const stars = Array.from({ length: 110 }, () => ({
+      x: Math.random() * GAME_W,
+      y: Math.random() * GAME_H,
+      r: Math.random() * 2 + 0.6,
+      s: Math.random() * 60 + 25
+    }));
+
+    // Nave do jogador
+    const player = {
+      x: GAME_W / 2,
+      y: GAME_H - 72,
+      w: 44,
+      h: 48,
+      targetX: GAME_W / 2
+    };
+
+    let meteors = [];
+    let spawnTimer = 0;
+    let particles = [];
+    let shakeTime = 0;
+
+    function spawnExplosion(x, y, color, count = 22) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 220;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.4 + Math.random() * 0.4,
+          maxLife: 0.8,
+          r: 2 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    document.getElementById("btnPlay").addEventListener("click", () => startGame(false));
+    document.getElementById("btnRestart").addEventListener("click", () => startGame(onlineMode));
+    document.getElementById("btnBackToMenu").addEventListener("click", () => {
+      gameState = "menu";
+      onlineMode = false;
+      openOverlay("menuOverlay");
+    });
+    document.getElementById("btnMenuDuringGame").addEventListener("click", () => {
+      gameState = "menu";
+      onlineMode = false;
+      openOverlay("menuOverlay");
+    });
+
+    // Controle por toque e mouse (segue o dedo na horizontal)
+    function updateTargetFromClientX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = GAME_W / rect.width;
+      const x = (clientX - rect.left) * scaleX;
+      player.targetX = Math.max(player.w / 2, Math.min(GAME_W - player.w / 2, x));
+    }
+
+    canvas.addEventListener("touchstart", e => {
+      if (e.touches.length > 0) updateTargetFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", e => {
+      e.preventDefault();
+      if (e.touches.length > 0) updateTargetFromClientX(e.touches[0].clientX);
+    }, { passive: false });
+
+    canvas.addEventListener("mousemove", e => {
+      if (gameState === "playing" || gameState === "transition") {
+        updateTargetFromClientX(e.clientX);
+      }
+    });
+
+    function spawnMeteor() {
+      const area = getCurrentArea();
+      const r = 18 + Math.random() * 24;
+      const x = r + Math.random() * (GAME_W - r * 2);
+      const speed = (160 + Math.random() * 210) * area.speedMult + Math.min(score * 3, 180);
+      meteors.push({
+        x,
+        y: -r - 10,
+        r,
+        speed,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 4
+      });
+    }
+
+    function drawPlayerShip() {
+      const skin = getCurrentSkin();
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
+      // Brilho do motor
+      ctx.fillStyle = "#ffae00";
+      ctx.beginPath();
+      ctx.moveTo(-8, 16);
+      ctx.lineTo(8, 16);
+      ctx.lineTo(0, 28 + Math.random() * 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Desenho da nave conforme o formato da skin
+      ctx.fillStyle = skin.color;
+      ctx.strokeStyle = skin.accent;
+      ctx.lineWidth = 3;
+      ctx.shadowColor = skin.accent;
+      ctx.shadowBlur = 14;
+
+      ctx.beginPath();
+      if (skin.shape === 1) {
+        ctx.moveTo(0, -24);
+        ctx.lineTo(24, 18);
+        ctx.lineTo(10, 20);
+        ctx.lineTo(0, 8);
+        ctx.lineTo(-10, 20);
+        ctx.lineTo(-24, 18);
+      } else if (skin.shape === 2) {
+        ctx.moveTo(0, -26);
+        ctx.lineTo(18, 22);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(-18, 22);
+      } else if (skin.shape === 3) {
+        ctx.moveTo(0, -24);
+        ctx.lineTo(20, 0);
+        ctx.lineTo(0, 24);
+        ctx.lineTo(-20, 0);
+      } else {
+        ctx.moveTo(0, -24);
+        ctx.lineTo(22, 22);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(-22, 22);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cockpit
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawMeteor(m, area) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.rot);
+      ctx.fillStyle = area.meteorColor;
+      ctx.strokeStyle = "#d1d5db";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sides = 7;
+      for (let i = 0; i < sides; i++) {
+        const ang = (Math.PI * 2 / sides) * i;
+        const rad = m.r * (i % 2 === 0 ? 1 : 0.82);
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cratera
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.arc(-m.r * 0.25, -m.r * 0.2, m.r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function triggerGameOver() {
+      gameState = "gameover";
+      spawnExplosion(player.x, player.y, "#00f3ff", 28);
+      spawnExplosion(player.x, player.y, "#ff2a85", 20);
+      shakeTime = 0.45;
+      const area = getCurrentArea();
+      let passMult = 1;
+      if (saveData.gamePasses?.doubleCoins) passMult *= 2;
+      if (saveData.gamePasses?.vip) passMult *= 1.5;
+      if (isVerified(saveData.playerName)) passMult *= 1.25;
+      earnedCoins = Math.max(5, Math.round(score * 2 * area.coinMult * passMult));
+      saveData.coins += earnedCoins;
+      if (score > saveData.bestScore) saveData.bestScore = score;
+      persistSave();
+      updateHUD();
+
+      document.getElementById("gameOverText").textContent = `Perdeu! Placar: ${score}`;
+      document.getElementById("gameOverCoins").textContent = `+${earnedCoins} 🪙 ganhos em ${area.name}!`;
+      openOverlay("gameOverOverlay");
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+
+      const area = getCurrentArea();
+
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - dt);
+        const mag = shakeTime * 18;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      // Fundo da área
+      const grad = ctx.createLinearGradient(0, 0, 0, GAME_H);
+      grad.addColorStop(0, area.bg1);
+      grad.addColorStop(1, area.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, GAME_W, GAME_H);
+
+      // Efeito especial de Buraco Negro
+      if (area.id === "blackhole") {
+        ctx.save();
+        ctx.translate(GAME_W / 2, 160);
+        const bhGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 120);
+        bhGrad.addColorStop(0, "#000000");
+        bhGrad.addColorStop(0.4, "#ff7b00");
+        bhGrad.addColorStop(1, "transparent");
+        ctx.fillStyle = bhGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 120, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Estrelas
+      ctx.fillStyle = area.starColor;
+      const starSpeedBoost = gameState === "transition" ? 6 : 1;
+      for (const s of stars) {
+        s.y += s.s * starSpeedBoost * dt;
+        if (s.y > GAME_H) {
+          s.y = -4;
+          s.x = Math.random() * GAME_W;
+        }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Grid retrô anos 80 sutil na base
+      ctx.strokeStyle = `${area.accent}33`;
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= GAME_W; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, GAME_H - 90);
+        ctx.lineTo((x - GAME_W / 2) * 1.4 + GAME_W / 2, GAME_H);
+        ctx.stroke();
+      }
+
+      if (gameState === "transition") {
+        transitionProgress += dt;
+        player.x += (player.targetX - player.x) * Math.min(1, dt * 12);
+        drawPlayerShip();
+
+        ctx.save();
+        ctx.fillStyle = "#ffe600";
+        ctx.font = "22px 'Press Start 2P', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`INDO PARA ${area.name.toUpperCase()}...`, GAME_W / 2, GAME_H / 2);
+        ctx.restore();
+
+        if (transitionProgress >= 1.6) {
+          gameState = "playing";
+        }
+      } else if (gameState === "playing") {
+        // Atualizar jogador suavemente
+        player.x += (player.targetX - player.x) * Math.min(1, dt * 15);
+
+        // Pontuação por segundo
+        scoreTimer += dt;
+        if (scoreTimer >= 1) {
+          scoreTimer -= 1;
+          score++;
+          document.getElementById("hudScore").textContent = score;
+
+          // Avança automaticamente para áreas mais profundas no espaço ao atingir a pontuação
+          const nextArea = [...AREAS].reverse().find(a => score >= a.unlockScore);
+          if (nextArea && nextArea.id !== activeAreaId) {
+            activeAreaId = nextArea.id;
+            document.getElementById("hudAreaLabel").textContent = nextArea.name;
+            checkAreaUnlocks(score);
+            showToast(`🚀 Entrando em: ${nextArea.name}!`);
+          } else {
+            checkAreaUnlocks(score);
+          }
+
+          if (onlineMode && typeof window.syncMyOnlineState === "function") {
+            window.syncMyOnlineState(player.x, score, true);
+          }
+        }
+
+        // Spawn de meteoros
+        spawnTimer += dt;
+        const interval = Math.max(0.32, 0.85 - score * 0.008) / area.speedMult;
+        if (spawnTimer >= interval) {
+          spawnTimer = 0;
+          spawnMeteor();
+        }
+
+        // Atualizar e desenhar meteoros
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.y += m.speed * dt;
+          m.rot += m.rotSpeed * dt;
+          drawMeteor(m, area);
+
+          // Colisão simples circular
+          const dx = m.x - player.x;
+          const dy = m.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < m.r + 18) {
+            triggerGameOver();
+            break;
+          }
+
+          if (m.y > GAME_H + m.r + 20) {
+            meteors.splice(i, 1);
+          }
+        }
+
+        // Desenha outros jogadores reais no modo online (sem bots)
+        if (onlineMode) {
+          Object.values(onlinePeers).forEach(peer => {
+            if (!peer || !peer.alive) return;
+            const pSkin = SKINS.find(s => s.id === peer.skinId) || SKINS[0];
+            ctx.save();
+            ctx.globalAlpha = 0.72;
+            ctx.translate(peer.x || GAME_W / 2, player.y);
+            ctx.fillStyle = pSkin.color;
+            ctx.strokeStyle = pSkin.accent;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -24);
+            ctx.lineTo(22, 22);
+            ctx.lineTo(0, 14);
+            ctx.lineTo(-22, 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "11px Orbitron, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`${peer.name} (${peer.score || 0})`, 0, -32);
+            ctx.restore();
+          });
+        }
+
+        drawPlayerShip();
+      } else {
+        // No menu ou game over, apenas desenha a nave parada
+        drawPlayerShip();
+      }
+
+      // Atualiza e desenha partículas neon
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Fluxo de Login Inicial (Google ou Convidado -> Nome Definitivo)
+    const loginStepChoose = document.getElementById("loginStepChoose");
+    const loginStepGoogle = document.getElementById("loginStepGoogle");
+    const loginStepName = document.getElementById("loginStepName");
+
+    document.getElementById("btnChooseGoogle").addEventListener("click", () => {
+      loginStepChoose.style.display = "none";
+      loginStepGoogle.style.display = "flex";
+    });
+    document.getElementById("btnBackLoginChoose").addEventListener("click", () => {
+      loginStepGoogle.style.display = "none";
+      loginStepChoose.style.display = "flex";
+    });
+    document.getElementById("btnConfirmGoogle").addEventListener("click", () => {
+      const email = document.getElementById("googleEmailInput").value.trim();
+      if (!email || !email.includes("@")) {
+        showToast("Digite um e-mail do Google válido!");
+        return;
+      }
+      saveData.authType = "google";
+      saveData.googleEmail = email;
+      loginStepGoogle.style.display = "none";
+      loginStepName.style.display = "flex";
+    });
+    document.getElementById("btnChooseGuest").addEventListener("click", () => {
+      saveData.authType = "guest";
+      loginStepChoose.style.display = "none";
+      loginStepName.style.display = "flex";
+    });
+    document.getElementById("btnConfirmInitialName").addEventListener("click", () => {
+      const name = document.getElementById("initialNameInput").value.trim();
+      if (!name || name.length < 2) {
+        showToast("Digite um nome com pelo menos 2 letras!");
+        return;
+      }
+      const norm = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (norm === OWNER_NAME.toLowerCase().replace(/[^a-z0-9]/g, "")) {
+        saveData.playerName = OWNER_NAME;
+        saveData.verifiedUsers[OWNER_NAME.toLowerCase()] = true;
+      } else {
+        saveData.playerName = name;
+      }
+      saveData.nameLocked = true;
+      persistSave();
+      updateHUD();
+      openOverlay("menuOverlay");
+      showToast(`Bem-vindo, ${saveData.playerName}!`);
+    });
+
+    // Barra de carregamento inicial
+    function runLoadingScreen() {
+      let pct = 0;
+      const bar = document.getElementById("loadingBarFill");
+      const pctText = document.getElementById("loadingPercent");
+      const msgText = document.getElementById("loadingText");
+      const timer = setInterval(() => {
+        pct += 10 + Math.random() * 14;
+        if (pct >= 100) {
+          pct = 100;
+          clearInterval(timer);
+          bar.style.width = "100%";
+          pctText.textContent = "100%";
+          msgText.textContent = "PRONTO!";
+          setTimeout(() => {
+            if (!saveData.nameLocked) {
+              openOverlay("loginOverlay");
+            } else {
+              openOverlay("menuOverlay");
+            }
+          }, 300);
+          return;
+        }
+        bar.style.width = `${Math.round(pct)}%`;
+        pctText.textContent = `${Math.round(pct)}%`;
+        if (pct > 35 && pct < 70) msgText.textContent = "CARREGANDO 700 SKINS...";
+        else if (pct >= 70) msgText.textContent = "CALIBRANDO METEOROS...";
+      }, 110);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      updateHUD();
+      runLoadingScreen();
+      if (!animationStarted) {
+        animationStarted = true;
+        requestAnimationFrame(gameLoop);
+      }
+    });
+    updateHUD();
+    if (!animationStarted) {
+      animationStarted = true;
+      requestAnimationFrame(gameLoop);
+    }
+  </script>
+
+  <!-- SINCRONIZAÇÃO ONLINE EM TEMPO REAL (SALAS COM JOGADORES REAIS, SEM BOTS) -->
+  <script type="module">
+    const statusEl = document.getElementById("onlineStatusMsg");
+    const lobbyControls = document.getElementById("onlineLobbyControls");
+    const roomActiveEl = document.getElementById("onlineRoomActive");
+    const activeCodeEl = document.getElementById("activeRoomCode");
+    const playersListEl = document.getElementById("onlinePlayersList");
+
+    let db = null;
+    let auth = null;
+    let user = null;
+    let fb = null;
+    let appId = typeof __app_id !== "undefined" ? __app_id : "desvia-meteoro-app";
+    let currentRoomCode = null;
+    let unsubPlayers = null;
+    let unsubRoom = null;
+
+    async function initOnline() {
+      try {
+        if (!navigator.onLine) {
+          statusEl.textContent = "Você está offline. Use o botão JOGAR SOLO!";
+          return false;
+        }
+        if (typeof __firebase_config === "undefined") {
+          statusEl.textContent = "Servidor online indisponível. Jogue no modo SOLO (offline)!";
+          return false;
+        }
+        if (!fb) {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+          fb = { ...appMod, ...authMod, ...fsMod };
+        }
+        if (!db) {
+          const app = fb.initializeApp(JSON.parse(__firebase_config));
+          db = fb.getFirestore(app);
+          auth = fb.getAuth(app);
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await fb.signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await fb.signInAnonymously(auth);
+          }
+          user = auth.currentUser;
+        }
+        return Boolean(user);
+      } catch (e) {
+        statusEl.textContent = "Modo offline ativo. Clique em JOGAR SOLO para jogar!";
+        return false;
+      }
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function cleanupListeners() {
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+    }
+
+    function renderPlayersList(players) {
+      playersListEl.innerHTML = "";
+      players.forEach(p => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(255,255,255,0.06);border-radius:8px;font-size:11px;";
+        row.innerHTML = `<span>${p.name} ${p.verified ? '<strong style="color:#00e5ff">✓</strong>' : ''}</span><span style="color:#ffe600">${p.score || 0} pts</span>`;
+        playersListEl.appendChild(row);
+      });
+    }
+
+    async function subscribeToRoom(code) {
+      cleanupListeners();
+      const roomRef = fb.doc(db, "artifacts", appId, "public", "data", "rooms", code);
+      const playersCol = fb.collection(db, "artifacts", appId, "public", "data", "rooms", code, "players");
+
+      unsubRoom = fb.onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.started && gameState === "menu") {
+          startGame(true);
+        }
+      }, () => {
+        statusEl.textContent = "Erro ao sincronizar sala.";
+      });
+
+      unsubPlayers = fb.onSnapshot(playersCol, (snap) => {
+        const all = [];
+        const peers = {};
+        snap.forEach(d => {
+          const p = d.data();
+          all.push(p);
+          if (d.id !== user.uid) {
+            peers[d.id] = p;
+          }
+        });
+        onlinePeers = peers;
+        renderPlayersList(all);
+      }, () => {});
+    }
+
+    window.syncMyOnlineState = async function(x, currentScore, alive) {
+      if (!db || !fb || !user || !currentRoomCode) return;
+      try {
+        const myRef = fb.doc(db, "artifacts", appId, "public", "data", "rooms", currentRoomCode, "players", user.uid);
+        await fb.setDoc(myRef, {
+          name: saveData.playerName,
+          verified: isVerified(saveData.playerName),
+          skinId: saveData.equippedSkin,
+          x: Math.round(x),
+          score: currentScore,
+          alive
+        }, { merge: true });
+      } catch (e) {}
+    };
+
+    document.getElementById("btnOpenOnline").addEventListener("click", async () => {
+      openOverlay("onlineOverlay");
+      statusEl.textContent = "";
+      await initOnline();
+    });
+
+    document.getElementById("btnCloseOnline").addEventListener("click", () => {
+      openOverlay("menuOverlay");
+    });
+
+    document.getElementById("btnCreateRoom").addEventListener("click", async () => {
+      const ok = await initOnline();
+      if (!ok) return;
+      const code = generateRoomCode();
+      currentRoomCode = code;
+      const roomRef = fb.doc(db, "artifacts", appId, "public", "data", "rooms", code);
+      await fb.setDoc(roomRef, {
+        code,
+        hostId: user.uid,
+        started: false,
+        area: saveData.selectedArea || "neon",
+        createdAt: Date.now()
+      });
+      await window.syncMyOnlineState(GAME_W / 2, 0, true);
+      activeCodeEl.textContent = code;
+      lobbyControls.style.display = "none";
+      roomActiveEl.style.display = "flex";
+      statusEl.textContent = "Sala criada! Passe o código para seu amigo entrar.";
+      await subscribeToRoom(code);
+    });
+
+    document.getElementById("btnJoinRoom").addEventListener("click", async () => {
+      const code = document.getElementById("joinRoomInput").value.trim().toUpperCase();
+      if (!code || code.length < 4) {
+        statusEl.textContent = "Digite um código válido!";
+        return;
+      }
+      const ok = await initOnline();
+      if (!ok) return;
+      const roomRef = fb.doc(db, "artifacts", appId, "public", "data", "rooms", code);
+      const snap = await fb.getDoc(roomRef);
+      if (!snap.exists()) {
+        statusEl.textContent = "Sala não encontrada!";
+        return;
+      }
+      currentRoomCode = code;
+      await window.syncMyOnlineState(GAME_W / 2, 0, true);
+      activeCodeEl.textContent = code;
+      lobbyControls.style.display = "none";
+      roomActiveEl.style.display = "flex";
+      statusEl.textContent = "Você entrou na sala!";
+      await subscribeToRoom(code);
+    });
+
+    document.getElementById("btnStartOnlineMatch").addEventListener("click", async () => {
+      if (!db || !fb || !currentRoomCode) return;
+      const roomRef = fb.doc(db, "artifacts", appId, "public", "data", "rooms", currentRoomCode);
+      await fb.updateDoc(roomRef, { started: true });
+      startGame(true);
+    });
+
+    document.getElementById("btnLeaveRoom").addEventListener("click", async () => {
+      if (db && fb && user && currentRoomCode) {
+        try {
+          await fb.deleteDoc(fb.doc(db, "artifacts", appId, "public", "data", "rooms", currentRoomCode, "players", user.uid));
+        } catch (e) {}
+      }
+      cleanupListeners();
+      currentRoomCode = null;
+      onlinePeers = {};
+      lobbyControls.style.display = "flex";
+      roomActiveEl.style.display = "none";
+      statusEl.textContent = "";
+    });
+
+    document.getElementById("btnCopyRoomCode").addEventListener("click", () => {
+      if (!currentRoomCode) return;
+      const temp = document.createElement("input");
+      temp.value = currentRoomCode;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+      showToast(`Código ${currentRoomCode} copiado!`);
+    });
+  </script>
+</body>
+</html>
